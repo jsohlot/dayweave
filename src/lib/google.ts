@@ -56,9 +56,6 @@ class GoogleError extends Error {
 }
 const isStatus = (error: unknown, status: number) => error instanceof GoogleError && error.status === status;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : 'Google request failed. Please retry.';
-const storageRead = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
-const storageWrite = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Memory remains usable if browser storage is disabled. */ } };
-const storageRemove = (key: string) => { try {localStorage.removeItem(key);} catch { /* Browser storage may be disabled. */ } };
 const instant = (value: string) => DateTime.fromISO(value, {setZone:true});
 const safeUrl = (value?: string) => value?.startsWith('https://') ? value : undefined;
 
@@ -132,7 +129,15 @@ async function locked<T>(identity: string, operation: () => Promise<T>): Promise
   try { return await next; } finally { if (writeQueues.get(identity) === next) writeQueues.delete(identity); }
 }
 
-export function createGoogleProvider(initialToken: string, expiresAt = Number.POSITIVE_INFINITY): Provider {
+type GoogleProviderDependencies = {
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+};
+
+export function createGoogleProvider(initialToken: string, expiresAt = Number.POSITIVE_INFINITY, dependencies?: GoogleProviderDependencies): Provider {
+  const storageRead = (key: string) => { try { return (dependencies?.storage ?? localStorage).getItem(key); } catch { return null; } };
+  const storageWrite = (key: string, value: string) => { try { (dependencies?.storage ?? localStorage).setItem(key, value); } catch { /* Browser storage may be disabled. */ } };
+  const storageRemove = (key: string) => { try { (dependencies?.storage ?? localStorage).removeItem(key); } catch { /* Browser storage may be disabled. */ } };
   let token = initialToken;
   let identityPromise: Promise<string> | undefined;
   let spreadsheetId: string | undefined;
@@ -145,7 +150,7 @@ export function createGoogleProvider(initialToken: string, expiresAt = Number.PO
   async function request<T>(url: string, app?: AppName, method = 'GET', body?: unknown): Promise<T> {
     assertConnected();
     let response: Response;
-    try { response = await fetch(url, {method,headers:{Authorization:`Bearer ${token}`,...(body ? {'Content-Type':'application/json'} : {})},body:body ? JSON.stringify(body) : undefined,signal:AbortSignal.timeout(20000)}); }
+    try { response = await (dependencies?.fetch ?? fetch)(url, {method,headers:{Authorization:`Bearer ${token}`,...(body ? {'Content-Type':'application/json'} : {})},body:body ? JSON.stringify(body) : undefined,signal:AbortSignal.timeout(20000)}); }
     catch { throw new GoogleError('Google request could not complete. Check your connection and retry; approved actions are safe to retry.',0); }
     if (!response.ok) {
       if (response.status === 401) { token = ''; connections.forEach(c => {c.connected = false;c.detail = 'Reconnect Google';}); }

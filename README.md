@@ -8,7 +8,9 @@ Built for the [Multi-App AI Agent Hackathon](https://multiappagenthackathon.com/
 
 ## Try it
 
-[Open Dayweave](https://jsohlot.github.io/dayweave/) · [Watch the 90-second product recording](https://jsohlot.github.io/dayweave/demo.html) · [Verification record](docs/VERIFICATION.md)
+[Open Dayweave](https://jsohlot.github.io/dayweave/) · [Watch the 90-second product recording](https://jsohlot.github.io/dayweave/demo.html) · [Try a failed write and retry](https://jsohlot.github.io/dayweave/recovery.html) · [Verification record](docs/VERIFICATION.md)
+
+The recovery demo runs the Calendar and Sheets recovery code against simulated responses. Approve a sample Calendar event, see a failed Sheets write, and retry until the workspace shows one event and one activity row. It uses no credentials and keeps the sample in memory.
 
 The hosted app includes a clearly labeled synthetic demo. The hosted Google client is configured for the owner’s test account. Other users can run the demo immediately or use their own Google OAuth client and authorized account. Gemini-assisted planning requires your own Gemini API key, entered in the app for the current page session only.
 
