@@ -8,13 +8,25 @@ Built for the [Multi-App AI Agent Hackathon](https://multiappagenthackathon.com/
 
 ## Try it
 
-[Open Dayweave](https://jsohlot.github.io/dayweave/) · [Watch the 90-second product recording](https://jsohlot.github.io/dayweave/demo.html) · [Try a failed write and retry](https://jsohlot.github.io/dayweave/recovery.html) · [Verification record](docs/VERIFICATION.md)
-
-The recovery demo runs the Calendar and Sheets recovery code against simulated responses. Approve a sample Calendar event, see a failed Sheets write, and retry until the workspace shows one event and one activity row. It uses no credentials and keeps the sample in memory.
+[Open Dayweave](https://jsohlot.github.io/dayweave/) · [Watch the 90-second product recording](https://jsohlot.github.io/dayweave/demo.html) · [See a failed write and retry](#calendar-and-sheets-recovery) · [Verification record](docs/VERIFICATION.md)
 
 The hosted app includes a clearly labeled synthetic demo. The hosted Google client is configured for the owner’s test account. Other users can run the demo immediately or use their own Google OAuth client and authorized account. Gemini-assisted planning requires your own Gemini API key, entered in the app for the current page session only.
 
 A working demo does not prove successful live integrations or predictive accuracy. See [verification evidence](docs/VERIFICATION.md) for the exact checks completed on the submitted revision.
+
+## Calendar and Sheets recovery
+
+The recovery demo runs Dayweave's Calendar and Sheets code against simulated responses in browser memory. It uses fictional data and requires no credentials.
+
+**After approval.** Calendar saves one event. Sheets returns a simulated 503, leaving zero activity rows.
+
+![Dayweave shows one Calendar event, zero Sheets activity rows, and a retry button after the simulated 503.](docs/images/recovery-partial.png)
+
+**After retry.** Dayweave finds the original event and saves the missing Sheets row. The counts end at one event and one row.
+
+![Dayweave shows one Calendar event and one Sheets activity row after retry, confirming no duplicate event.](docs/images/recovery-retried.png)
+
+To try the recovery page locally, run `npm ci`, `npm run build`, and `npm run preview -- --base /dayweave/`. Open `http://127.0.0.1:4173/dayweave/recovery.html` and select **Approve sample event**, then **Retry Sheets log**.
 
 ## One complete workflow
 
