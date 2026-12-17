@@ -26,6 +26,10 @@ The recovery demo runs Dayweave's Calendar and Sheets code against simulated res
 
 ![Dayweave shows one Calendar event and one Sheets activity row after retry, confirming no duplicate event.](docs/images/recovery-retried.png)
 
+**After reset.** The current run starts with zero Calendar events and zero Sheets activity rows. The previous run shows both attempts for comparison.
+
+![After reset, the live counters show zero. The previous run shows one Calendar event and zero Sheets rows after the 503, then one event and one row after retry.](docs/images/recovery-reset.jpg)
+
 To try the recovery page locally, run `npm ci`, `npm run build`, and `npm run preview -- --base /dayweave/`. Open `http://127.0.0.1:4173/dayweave/recovery.html` and select **Approve sample event**, then **Retry Sheets log**. Select **Reset** to start at zero while **Previous run** keeps the approval and retry outcomes available for comparison. The page keeps one prior run in browser memory until reload.
 
 ## One complete workflow
