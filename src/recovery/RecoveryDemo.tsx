@@ -3,6 +3,13 @@ import { ArrowUpRight, CalendarDays, RotateCcw, ScrollText } from 'lucide-react'
 import { createRecoveryScenario, sampleAction } from './scenario';
 
 type Phase = 'ready' | 'writing' | 'partial' | 'retrying' | 'complete' | 'error';
+type AttemptResult = 'partial' | 'complete' | 'error';
+type AttemptSummary = {
+  label: 'Approval' | 'Retry';
+  result: AttemptResult;
+  events: number;
+  rows: number;
+};
 
 const messages: Record<Phase, { title: string; detail: string }> = {
   ready: { title: 'Ready for your approval', detail: 'The first Sheets write will fail on purpose.' },
@@ -17,30 +24,42 @@ export function RecoveryDemo() {
   const [scenario, setScenario] = useState(createRecoveryScenario);
   const [phase, setPhase] = useState<Phase>('ready');
   const [counts, setCounts] = useState(scenario.counts);
+  const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
+  const [previousRun, setPreviousRun] = useState<AttemptSummary[]>([]);
   const busy = phase === 'writing' || phase === 'retrying';
   const canApply = phase === 'ready' || phase === 'partial';
 
   async function apply() {
     if (!canApply) return;
-    setPhase(phase === 'ready' ? 'writing' : 'retrying');
+    const isApproval = phase === 'ready';
+    const label = isApproval ? 'Approval' : 'Retry';
+    setPhase(isApproval ? 'writing' : 'retrying');
+
+    function recordAttempt(result: AttemptResult, next = scenario.counts()) {
+      setCounts(next);
+      setAttempts(current => [...current, { label, result, events: next.events, rows: next.rows }]);
+      setPhase(result);
+    }
+
     try {
       const result = await scenario.applyApprovedAction();
       const next = scenario.counts();
-      setCounts(next);
-      if (phase === 'ready' && result.status === 'created' && !result.logged && next.events === 1 && next.rows === 0) {
-        setPhase('partial');
-      } else if (phase === 'partial' && result.status === 'already_exists' && result.logged && next.events === 1 && next.rows === 1 && next.calendarAttempts === 1 && next.appendAttempts === 2) {
-        setPhase('complete');
+      if (isApproval && result.status === 'created' && !result.logged && next.events === 1 && next.rows === 0) {
+        recordAttempt('partial', next);
+      } else if (!isApproval && result.status === 'already_exists' && result.logged && next.events === 1 && next.rows === 1 && next.calendarAttempts === 1 && next.appendAttempts === 2) {
+        recordAttempt('complete', next);
       } else {
-        setPhase('error');
+        recordAttempt('error', next);
       }
     } catch {
-      setPhase('error');
+      recordAttempt('error');
     }
   }
 
   function reset() {
     const next = createRecoveryScenario();
+    setPreviousRun(attempts);
+    setAttempts([]);
     setScenario(next);
     setCounts(next.counts());
     setPhase('ready');
@@ -92,6 +111,24 @@ export function RecoveryDemo() {
           </div>
         </section>
       </div>
+
+      {previousRun.length > 0 && (
+        <section className="card previous-run" aria-labelledby="previous-run-heading">
+          <h2 id="previous-run-heading">Previous run</h2>
+          <ol className="previous-attempts">
+            {previousRun.map(({ label, result, events, rows }) => (
+              <li key={label}>
+                <h3>{label}</h3>
+                <p>{messages[result].title}</p>
+                <dl className="counts">
+                  <div><dt>Calendar events</dt><dd>{events}</dd></div>
+                  <div><dt>Sheets activity rows</dt><dd>{rows}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <footer>This sample runs Dayweave’s recovery code against simulated responses in browser memory. It needs no sign-in and contacts no Google services.</footer>
     </main>
